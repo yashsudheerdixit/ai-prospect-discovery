@@ -14,7 +14,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "AI-Powered Multi-Platform Prospect Discovery API"
+    app_name: str = "SignalScout — AI-Powered Multi-Platform Prospect Discovery API"
     app_env: str = "development"
     host: str = "0.0.0.0"
     port: int = 4000

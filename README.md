@@ -1,110 +1,125 @@
-# AI-Powered Multi-Platform Prospect Discovery API
+# SignalScout — AI-Powered Multi-Platform Prospect Discovery API
 
-A FastAPI service that interprets natural-language prospect queries with an LLM, searches publicly accessible profiles across multiple platforms via authorized APIs, extracts and validates public contact information (email, phone, WhatsApp), consolidates duplicate profiles across networks, and returns a structured JSON response.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-10b981?style=for-the-badge)](https://ai-prospect-discovery-e7xj.onrender.com)
+[![Swagger Docs](https://img.shields.io/badge/API%20Docs-Swagger%20UI-22d3ee?style=for-the-badge)](https://ai-prospect-discovery-e7xj.onrender.com/docs)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 
----
-
-## 1. Features & Architecture
-
-- **Natural-Language Query Understanding (`QueryService`)**: Extracts `interest`, `audience`, `location` (`city`, `state`, `country`), `target_type`, domain keywords, and tailored platform queries using structured JSON output from an LLM (with TTL caching and a deterministic fallback parser).
-- **Multi-Platform Discovery (`app/platforms/`)**: Independent, modular platform discoverers executed concurrently via `asyncio.gather`:
-  1. **Google** (`google.py`) — Discovers publicly indexed individual/business websites and public profiles (filters out search-engine result pages and generic listicles).
-  2. **LinkedIn** (`linkedin.py`) — Public `/in/` and `/company/` profiles via authorized search.
-  3. **X** (`x_platform.py`) — Public X/Twitter user profiles (collapses status URLs to canonical author profiles).
-  4. **YouTube** (`youtube.py`) — Uses the official **YouTube Data API v3** (`YOUTUBE_API_KEY`) when configured, with authorized web search fallback.
-  5. **Instagram** (`instagram.py`) — Public creator/business profiles (excludes `/p/`, `/reel/`, `/explore/`).
-  6. **Facebook** (`facebook.py`) — Public profiles and pages.
-  7. **Threads** (`threads.py`) — Public `@handle` profiles (`threads.net` / `threads.com`).
-  8. **WhatsApp** (`whatsapp.py`) — Publicly published `wa.me/` and `api.whatsapp.com/send` contact links.
-  9. **Email** (`email_platform.py` + `ProfileExtractor`) — Publicly published email addresses validated with `email-validator` and filtered against `noreply@` / asset / example domains.
-- **Public Contact Extraction & Validation (`ProfileExtractor`, `validators.py`, `normalizers.py`)**:
-  - Validates emails (`email-validator`), phone numbers (`phonenumbers` -> E.164 `tel:+...`), WhatsApp links (`https://wa.me/<digits>`), and canonical profile URLs.
-  - Enriches non-auth-walled personal/business websites (`ENABLE_PAGE_ENRICHMENT=true`) while **never** bypassing login walls, CAPTCHAs, or private profiles.
-- **Duplicate Detection & Entity Consolidation (`DeduplicationService`)**:
-  - Merges matching profiles belonging to the same individual/business using shared email, shared phone/WhatsApp, shared canonical URL, or matching `@handle` + name similarity.
-  - Prevents false merges between namesakes in conflicting geographical locations.
-- **Relevance Evaluation & Filtering (`RelevanceService`)**:
-  - Combines deterministic evidence scoring (interest keywords, location signals, anti-listicle checks) with a single batched LLM evaluation call.
-
-### Processing Flow
-
-```
-User Query
-   │
-   ▼
-Query Understanding (LLM + TTL Cache + Heuristic Fallback)
-   │
-   ▼
-Concurrent Multi-Platform Discovery (Serper / Brave / Tavily / Google CSE / YouTube Data API v3)
-   │
-   ▼
-Profile Extraction & Contact Validation (Email, Phone, WhatsApp, Social Links)
-   │
-   ▼
-Duplicate Detection & Entity Consolidation
-   │
-   ▼
-Relevance Scoring & Filtering (Deterministic + Batched LLM)
-   │
-   ▼
-Validated Pydantic JSON Response
-```
+**SignalScout** is a production-ready **FastAPI** engine that turns natural-language audience queries into verified, deduplicated, multi-platform prospect profiles with publicly published contact channels (`Email`, `Phone`, `WhatsApp`) and structured JSON output.
 
 ---
 
-## 2. Project Structure
+## Live Links
+
+| Resource | URL |
+|---|---|
+| **Live Web Demo (SignalScout UI)** | https://ai-prospect-discovery-e7xj.onrender.com |
+| **Prospect Discovery Endpoint** | `POST https://ai-prospect-discovery-e7xj.onrender.com/prospect-discovery` |
+| **Interactive API Docs (Swagger)** | https://ai-prospect-discovery-e7xj.onrender.com/docs |
+| **Health Check** | https://ai-prospect-discovery-e7xj.onrender.com/health |
+| **Public GitHub Repository** | https://github.com/yashsudheerdixit/ai-prospect-discovery |
+
+---
+
+## Key Capabilities
+
+1. **Natural-Language Query Understanding (`QueryService`)**
+   - Dynamically extracts `interest`, `audience`, `location` (`city`, `state`, `country`), `target_type` (`individual | business | organization | mixed`), domain keywords, and per-platform search queries using an LLM in strict JSON mode.
+   - Includes a `TTLCache` and deterministic fallback parser when LLM credentials are unavailable.
+2. **Concurrent 9-Platform Discovery (`app/platforms/`)**
+   - Independent, fault-isolated platform modules executed in parallel via `asyncio.gather`:
+     - **Google** (`google.py`) — Publicly indexed personal/business websites and profiles (filters out search-engine pages, rosters, and generic listicles).
+     - **LinkedIn** (`linkedin.py`) — Public `/in/` and `/company/` profiles via authorized search.
+     - **X** (`x_platform.py`) — Public user profiles (`x.com/<handle>`).
+     - **YouTube** (`youtube.py`) — Official **YouTube Data API v3** (`search` + `channels`) with search fallback.
+     - **Instagram** (`instagram.py`) — Public creator/business profiles (excludes `/p/`, `/reel/`, `/explore/`).
+     - **Facebook** (`facebook.py`) — Public profiles and pages.
+     - **Threads** (`threads.py`) — Public `@handle` profiles (`threads.net` / `threads.com`).
+     - **WhatsApp** (`whatsapp.py`) — Publicly shared `wa.me/` and `api.whatsapp.com/send` contact links (excludes channel directory IDs and foreign country-code mismatches).
+     - **Email** (`email_platform.py` + `ProfileExtractor`) — Publicly published contact emails.
+3. **Contact Extraction & Strict Validation (`ProfileExtractor`, `validators.py`, `normalizers.py`)**
+   - Validates emails (`email-validator`, rejecting `noreply@`, image filenames, and placeholder domains), E.164 phone numbers (`phonenumbers`), country-consistent WhatsApp links (`https://wa.me/<digits>`), and canonical profile URLs.
+   - Safely enriches non-auth-walled personal/business websites while **never** bypassing login walls, CAPTCHAs, or private profiles.
+4. **Duplicate Detection & Entity Consolidation (`DeduplicationService`)**
+   - Consolidates profiles belonging to the same person or business across platforms using shared email, phone/WhatsApp, canonical URL, or matching `@handle` + name similarity, while refusing to merge namesakes across conflicting cities.
+5. **Relevance Scoring & City Guard (`RelevanceService`)**
+   - Combines deterministic city/keyword/anti-listicle scoring with a single batched LLM classification pass.
+
+---
+
+## Architecture
+
+```text
+User Natural-Language Query
+         │
+         ▼
+Query Understanding (LLM JSON Mode + TTL Cache + Heuristic Fallback)
+         │
+         ▼
+Concurrent Multi-Platform Discovery (Serper / Brave / Tavily / YouTube Data API v3)
+  ├── Google      ├── LinkedIn    ├── X
+  ├── YouTube     ├── Instagram   ├── Facebook
+  ├── Threads     ├── WhatsApp    └── Email
+         │
+         ▼
+Profile Extraction & Contact Validation (email-validator + phonenumbers)
+         │
+         ▼
+Multi-Signal Duplicate Detection & Consolidation
+         │
+         ▼
+Deterministic City Guard + Batched LLM Relevance Ranking
+         │
+         ▼
+Structured Pydantic JSON Response + SignalScout Web UI
+```
+
+---
+
+## Project Structure
 
 ```text
 ai-prospect-discovery/
 ├── app/
-│   ├── main.py
-│   ├── config.py
-│   ├── schemas.py
+│   ├── main.py                        # FastAPI app, SignalScout UI (/), /health, /prospect-discovery
+│   ├── config.py                      # Environment-driven Pydantic Settings
+│   ├── schemas.py                     # Request, response, and internal pipeline models
 │   ├── services/
-│   │   ├── llm_service.py
-│   │   ├── query_service.py
-│   │   ├── search_service.py
-│   │   ├── profile_extractor.py
-│   │   ├── deduplication_service.py
-│   │   ├── relevance_service.py
-│   │   └── prospect_service.py
+│   │   ├── llm_service.py             # Multi-provider LLM client (Gemini, OpenAI, Anthropic)
+│   │   ├── query_service.py           # NL intent extraction + TTL cache + fallback parser
+│   │   ├── search_service.py          # Authorized search client (Serper, Brave, Tavily, Google CSE)
+│   │   ├── profile_extractor.py       # Public page metadata, social links, email/phone/WhatsApp extraction
+│   │   ├── deduplication_service.py   # Cross-platform entity resolution
+│   │   ├── relevance_service.py       # Deterministic city/noise filtering + batched LLM classification
+│   │   └── prospect_service.py        # End-to-end pipeline orchestrator
 │   ├── platforms/
-│   │   ├── __init__.py
-│   │   ├── base.py
-│   │   ├── google.py
-│   │   ├── linkedin.py
-│   │   ├── x_platform.py
-│   │   ├── youtube.py
-│   │   ├── instagram.py
-│   │   ├── facebook.py
-│   │   ├── threads.py
-│   │   ├── whatsapp.py
+│   │   ├── __init__.py                # Extensible platform registry
+│   │   ├── base.py                    # Abstract BasePlatformDiscoverer
+│   │   ├── google.py                  ├── linkedin.py
+│   │   ├── x_platform.py              ├── youtube.py
+│   │   ├── instagram.py               ├── facebook.py
+│   │   ├── threads.py                 ├── whatsapp.py
 │   │   └── email_platform.py
 │   └── utils/
-│       ├── normalizers.py
-│       └── validators.py
+│       ├── normalizers.py             # URL, name, handle, location, WhatsApp normalizers
+│       └── validators.py              # Profile URL, email, phone, and platform validators
 ├── tests/
-│   └── test_prospect_discovery.py
-├── .env.example
-├── .gitignore
+│   └── test_prospect_discovery.py     # Unit & integration tests (pytest)
 ├── Dockerfile
+├── render.yaml
 ├── requirements.txt
+├── .env.example
 └── README.md
 ```
 
 ---
 
-## 3. Setup & Execution
+## Quickstart
 
-### Prerequisites
-- Python **3.11+**
-- At least one LLM API key (`GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`)
-- At least one authorized Search API key (`SERPER_API_KEY`, `BRAVE_SEARCH_API_KEY`, `TAVILY_API_KEY`, or legacy `GOOGLE_CSE_API_KEY` + `GOOGLE_CSE_CX`), plus optional `YOUTUBE_API_KEY` for direct YouTube Data API v3 channel discovery.
-
-### Local Installation
+### 1. Local Setup
 
 ```bash
-git clone <your-public-repo-url>
+git clone https://github.com/yashsudheerdixit/ai-prospect-discovery.git
 cd ai-prospect-discovery
 
 python -m venv .venv
@@ -115,45 +130,47 @@ python -m venv .venv
 
 pip install -r requirements.txt
 cp .env.example .env
-# Edit .env and add your API keys
+# Add at least one LLM key (e.g., GEMINI_API_KEY) and one Search key (e.g., SERPER_API_KEY / TAVILY_API_KEY)
 ```
 
-### Run the API Server (Port 4000)
+### 2. Run API Server (Port 4000)
 
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 4000 --reload
 ```
 
+- **SignalScout UI**: http://localhost:4000
 - **API Endpoint**: `POST http://localhost:4000/prospect-discovery`
-- **Swagger / OpenAPI Docs**: `http://localhost:4000/docs`
-- **Health Check**: `GET http://localhost:4000/health`
+- **Swagger Docs**: http://localhost:4000/docs
 
-### Run Automated Tests
+### 3. Run Automated Tests
 
 ```bash
 pytest -v
 ```
 
-### Docker Deployment
+### 4. Docker / Render Deployment
 
 ```bash
-docker build -t ai-prospect-discovery .
-docker run -p 4000:4000 --env-file .env ai-prospect-discovery
+docker build -t signalscout .
+docker run -p 4000:4000 --env-file .env signalscout
 ```
+
+Or deploy directly via the included [`render.yaml`](render.yaml) Blueprint on Render.
 
 ---
 
-## 4. API Usage & Test Cases
+## API Usage & Verified Live Test Logs
 
 ### Request
 
 ```bash
-curl -X POST http://localhost:4000/prospect-discovery \
+curl -X POST https://ai-prospect-discovery-e7xj.onrender.com/prospect-discovery \
   -H "Content-Type: application/json" \
   -d '{"query": "Football lovers in Washington DC in USA"}'
 ```
 
-### Expected Response Schema
+### Response Contract
 
 ```json
 {
@@ -162,41 +179,20 @@ curl -X POST http://localhost:4000/prospect-discovery \
   "total_prospects": 1,
   "prospects": [
     {
-      "name": "Alex Rivera",
-      "location": "Washington DC, USA",
+      "name": "Sports & Social DC",
+      "location": "Washington DC",
       "social_link": [
-        {
-          "platform": "LinkedIn",
-          "link": "https://www.linkedin.com/in/alexriveradc"
-        },
-        {
-          "platform": "X",
-          "link": "https://x.com/alexriveradc"
-        },
-        {
-          "platform": "Email",
-          "link": "mailto:alex@dcfootball.org"
-        },
-        {
-          "platform": "WhatsApp",
-          "link": "https://wa.me/12025550142"
-        }
+        { "platform": "Google", "link": "https://sportsandsocial.com/dc" },
+        { "platform": "Facebook", "link": "https://www.facebook.com/sportssocialdc" },
+        { "platform": "Instagram", "link": "https://www.instagram.com/sportssocialdc" },
+        { "platform": "Email", "link": "mailto:dcinfo@sportsandsocial.com" }
       ]
     }
   ]
 }
 ```
 
-### Live Deployment (Render)
-
-- **Live Demo UI**: https://ai-prospect-discovery-e7xj.onrender.com
-- **API Endpoint**: `POST https://ai-prospect-discovery-e7xj.onrender.com/prospect-discovery`
-- **Swagger / OpenAPI Docs**: https://ai-prospect-discovery-e7xj.onrender.com/docs
-- **Health Check**: https://ai-prospect-discovery-e7xj.onrender.com/health
-
-### Practical Test Queries & Verified Live Discovery Logs
-
-All 5 required practical test queries were executed live against `POST https://ai-prospect-discovery-e7xj.onrender.com/prospect-discovery` (`200 OK`):
+### All 5 Practical Test Queries (Verified Live on Render)
 
 | # | Query | Parsed Audience | Parsed Location | Target Type | Live Results | Latency |
 |---|---|---|---|---|---|---|
@@ -207,7 +203,7 @@ All 5 required practical test queries were executed live against `POST https://a
 | 5 | `Restaurant owners in Dubai UAE` | Restaurant owners | Dubai, Dubai, UAE | `business` | 10 prospects | 7.26s |
 
 <details>
-<summary>Sample Observed Live Logs (All 5 Test Queries)</summary>
+<summary>Observed Live Verification Logs (All 5 Test Queries)</summary>
 
 ```text
 HOME: 200 True
@@ -246,61 +242,42 @@ QUERY: Restaurant owners in Dubai UAE | status=200 | time=7.26s | total=10
 
 ---
 
-## 5. Discovery Sources & Platform Limitations
+## Discovery Sources & Platform Limitations
 
 | Platform | Discovery Method | Limitations & Safeguards |
-|----------|------------------|--------------------------|
-| **Google** | Authorized web search APIs (Serper.dev, Brave Search, Tavily, legacy Google CSE) | Filters out search-result URLs and generic listicles; only personal/business sites or profiles are kept. Note: Google Custom Search JSON API is closed to new customers and scheduled for sunset on Jan 1, 2027, so Serper/Brave/Tavily are preferred. |
-| **YouTube** | Official **YouTube Data API v3** (`search` + `channels`) + search fallback | Subject to YouTube API daily quota (10,000 units/day default). |
-| **LinkedIn, X, Instagram, Facebook, Threads** | Authorized search index queries (`site:...`) | Platforms enforce authentication walls and anti-scraping protections; direct HTML scraping of login-walled profiles is intentionally avoided. Discovery relies strictly on publicly indexed snippets and cross-linked personal websites. |
-| **WhatsApp & Email** | Public snippet extraction + non-auth-walled personal/business site parsing | Only publicly published contact links/addresses are extracted; system/noreply addresses and invalid phone numbers are discarded. |
+|---|---|---|
+| **Google** | Authorized search APIs (Serper.dev, Tavily, Brave Search, legacy Google CSE) | Excludes search-engine pages, rosters, and listicles; Google Custom Search JSON API is sunsetting Jan 1, 2027, so Serper/Tavily/Brave are preferred. |
+| **YouTube** | Official **YouTube Data API v3** + search fallback | Subject to daily YouTube API quota (10,000 units/day default). |
+| **LinkedIn, X, Instagram, Facebook, Threads** | Authorized search index queries (`site:...`) | Social networks enforce auth walls and anti-scraping rules; direct scraping of login-walled pages is avoided. |
+| **WhatsApp & Email** | Public snippet extraction + non-auth-walled site parsing | Rejects `whatsapp.com/channel/` IDs, `noreply@` / asset emails, invalid numbers, and foreign country-code mismatches. |
 
 ---
 
-## 6. LLM Platform & Model Research — Cost, Speed & Accuracy
+## LLM Platform & Model Research — Cost, Speed & Accuracy
 
-### A. LLM Provider & Model Comparison (Current 2026 Pricing)
+> **Methodology Note**: Token pricing and context windows reflect published provider rates as of late 2026. Response speed and accuracy below are **estimated** for short structured JSON extraction and classification payloads (~400–1,600 tokens).
 
-> **Methodology Note**: Token pricing and context windows reflect published provider rates as of late 2026. Response latency and task accuracy below are **estimated** based on model tier characteristics for short structured JSON extraction/classification tasks (~400–1,000 tokens), as live end-to-end benchmarks depend on network RTT and prompt payload size.
+### A. Provider & Model Comparison
 
-| Provider | Model Name | API Cost (per 1M Tokens: Input / Output) | Context Window | Estimated Response Speed | Accuracy (Intent & Relevance) | JSON Support | Suitability |
+| Provider | Model | API Cost (per 1M Tokens: Input / Output) | Context Window | Est. Speed | Accuracy | JSON Support | Suitability |
 |---|---|---|---|---|---|---|---|
-| **Google Gemini** | `gemini-2.5-flash-lite` (or `gemini-3.5-flash-lite`) | **$0.10** input / **$0.40** output (cached input ~$0.01) | 1M tokens | **Very Fast** (~0.4s–0.9s est.) | High for structured extraction & classification | Native `responseMimeType: "application/json"` | **Best overall** for high-volume, low-latency JSON pipelines |
-| **Google Gemini** | `gemini-3-flash` | **$0.50** input / **$3.00** output | 1M tokens | Fast (~0.7s–1.4s est.) | Very High | Native JSON mode | Strong if deeper reasoning is needed, ~5x–7x costlier output |
-| **OpenAI** | `gpt-4.1-nano` | **$0.10** input / **$0.40** output (cached ~$0.025) | ~1.05M tokens | **Very Fast** (~0.4s–0.9s est.) | High | `response_format: {"type": "json_object"}` | **Best fallback**; identical price tier to Flash-Lite |
-| **OpenAI** | `gpt-5-nano` | **$0.05** input / **$0.40** output (cached ~$0.005) | 400K tokens | Very Fast (~0.4s–1.0s est.) | High | `response_format: {"type": "json_object"}` | Ultra-cheap input; excellent alternative for large candidate batches |
-| **OpenAI** | `gpt-4o-mini` | **$0.15** input / **$0.60** output | 128K tokens | Fast (~0.5s–1.1s est.) | High | `json_object` / `json_schema` | Reliable legacy option, slightly higher cost than nano/lite |
-| **Anthropic** | `claude-haiku-5-5` | **$0.10** input (≤100K) / **$0.50** output (cached ~$0.01) | 1M tokens | Fast (~0.6s–1.2s est.) | Very High | Prompted JSON / tool use | Great instruction following; lacks a native strict JSON MIME toggle without tools |
-| **Anthropic** | `claude-sonnet-5-5` | **$2.00** input / **$10.00** output | 1M tokens | Moderate (~1.2s–2.5s est.) | Excellent | Prompted JSON / tool use | Overkill cost (20x–25x) for lightweight query parsing & classification |
+| **Google Gemini** | `gemini-2.5-flash-lite` | **$0.10** in / **$0.40** out | 1M | Very Fast (~0.4s–0.9s est.) | High | Native `responseMimeType: "application/json"` | **Best overall** for high-volume JSON pipelines |
+| **Google Gemini** | `gemini-3-flash` | **$0.50** in / **$3.00** out | 1M | Fast (~0.7s–1.4s est.) | Very High | Native JSON mode | Strong deeper reasoning, ~5x–7x higher output cost |
+| **OpenAI** | `gpt-4.1-nano` | **$0.10** in / **$0.40** out | ~1.05M | Very Fast (~0.4s–0.9s est.) | High | `response_format: {"type": "json_object"}` | **Best fallback** at identical token pricing |
+| **OpenAI** | `gpt-5-nano` | **$0.05** in / **$0.40** out | 400K | Very Fast (~0.4s–1.0s est.) | High | `response_format: {"type": "json_object"}` | Lowest input price for larger batches |
+| **OpenAI** | `gpt-4o-mini` | **$0.15** in / **$0.60** out | 128K | Fast (~0.5s–1.1s est.) | High | `json_object` / `json_schema` | Solid legacy option, slightly costlier |
+| **Anthropic** | `claude-haiku-5-5` | **$0.10** in (≤100K) / **$0.50** out | 1M | Fast (~0.6s–1.2s est.) | Very High | Prompted JSON / tool use | Strong instruction following |
+| **Anthropic** | `claude-sonnet-5-5` | **$2.00** in / **$10.00** out | 1M | Moderate (~1.2s–2.5s est.) | Excellent | Prompted JSON / tool use | Overkill cost (20x–25x) for classification |
 
----
+### B. Cost Optimization Implemented
+1. **Two-Call Ceiling per Request**: 1 call for query understanding + 1 **batched** call scoring up to 25 candidates together (~90% fewer tokens vs per-candidate calls).
+2. **Deterministic Pre-Filtering**: URL, email, phone, country-code, and listicle rules run in Python before any relevance LLM call.
+3. **TTL Caching (`cachetools.TTLCache`)**: Repeated queries reuse cached intents and search results.
+4. **Compact Prompt Payloads**: Sends only title, location, URLs, and 280-char bio snippets—never raw HTML.
 
-### B. Cost Optimization Strategies Implemented
-
-1. **Two-Call Ceiling per Request**: Only **2 LLM calls** max per API request — one for `QueryService.understand_query` and one **batched** call in `RelevanceService` evaluating up to 25 candidates together instead of 25 separate per-prospect calls (~90% token savings).
-2. **Deterministic Pre-Filtering**: URL validation, email/phone regex + `libphonenumber`, generic listicle filtering, and keyword overlap run deterministically in Python *before* sending candidates to the LLM.
-3. **TTL Caching (`cachetools.TTLCache`)**: Repeated or identical natural-language queries reuse cached `QueryIntent` and search results without incurring repeat LLM or search API charges.
-4. **Compact Prompt Payloads**: Only concise candidate metadata (`name`, `location`, `urls`, 280-char bio snippet) is sent to the LLM — never raw HTML pages.
-5. **Small Fast Models**: Using `gemini-2.5-flash-lite` / `gpt-4.1-nano` instead of frontier reasoning models cuts costs by 10x–25x while keeping API latency under ~1–2 seconds for LLM stages.
-
----
-
-### C. Final LLM Recommendation
-
-- **Recommended Provider**: **Google Gemini**
-- **Recommended Model**: **`gemini-2.5-flash-lite`** (or **`gemini-3.5-flash-lite`** where provisioned)
-- **Fallback Model**: **OpenAI `gpt-4.1-nano`** (automatically invoked by `LLMService` if Gemini fails or rate-limits)
-- **Estimated Token Usage per Discovery Request**:
-  - Call 1 (Query Understanding): ~280 input tokens, ~180 output tokens
-  - Call 2 (Batched Relevance Classification for ~15–20 candidates): ~1,400 input tokens, ~550 output tokens
-  - **Total Estimated Tokens**: **~1,680 input tokens** + **~730 output tokens**
-- **Estimated LLM Cost per Discovery Request**:
-  - Input: `(1,680 / 1,000,000) * $0.10 = $0.000168`
-  - Output: `(730 / 1,000,000) * $0.40 = $0.000292`
-  - **Total Estimated LLM Cost**: **~$0.00046 per request** (less than **\$0.50 per 1,000 requests**!)
-- **Expected Response Time (Estimated)**:
-  - LLM Query Understanding: ~0.4s–0.8s
-  - Parallel Multi-Platform Search & Extraction: ~1.0s–2.2s
-  - Batched LLM Relevance Classification: ~0.6s–1.2s
-  - **End-to-End API Latency**: **~2.0s–4.2s** (with warm cache: <1.5s)
-- **Why Selected**: `gemini-2.5-flash-lite` delivers native JSON MIME output (`responseMimeType: "application/json"`), sub-second latency, 1M context window, and \$0.10/\$0.40 per 1M token pricing — achieving high structured-extraction accuracy at negligible cost, paired with `gpt-4.1-nano` as an equally priced, zero-downtime fallback.
+### C. Final Recommendation
+- **Primary Provider & Model**: **Google Gemini — `gemini-2.5-flash-lite`**
+- **Fallback Model**: **OpenAI — `gpt-4.1-nano`**
+- **Estimated Token Usage / Request**: ~1,680 input tokens + ~730 output tokens
+- **Estimated LLM Cost / Request**: **~$0.00046** (`<$0.50` per 1,000 discovery requests)
+- **Expected LLM Latency (Estimated)**: ~1.0s–2.0s across both LLM calls (end-to-end API latency ~2–9s depending on search backends, `<1.5s` warm-cached)

@@ -158,6 +158,7 @@ def test_root_and_health_endpoints() -> None:
     client = TestClient(app)
     root_resp = client.get("/")
     assert root_resp.status_code == 200
+    assert "SignalScout" in root_resp.text
     assert "Prospect Discovery" in root_resp.text
 
     health_resp = client.get("/health")
