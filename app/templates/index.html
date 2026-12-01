@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SignalScout — AI-Powered Multi-Platform Prospect Discovery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #030712;
+      --surface: rgba(10, 16, 31, 0.78);
+      --surface-solid: #0a101f;
+      --card: rgba(15, 23, 42, 0.72);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-glow: rgba(34, 211, 238, 0.42);
+      --text: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --muted: #64748b;
+      --muted-light: #94a3b8;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --indigo: #6366f1;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Three.js Canvas Layer */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 75% 45% at 50% 0%, rgba(16, 185, 129, 0.10), transparent 70%),
+        radial-gradient(ellipse 65% 55% at 85% 20%, rgba(34, 211, 238, 0.08), transparent 70%),
+        radial-gradient(circle at 50% 50%, transparent 40%, rgba(3, 7, 18, 0.88) 100%);
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 22px 80px;
+    }
+
+    /* Floating SaaS Navbar */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 12px 18px;
+      background: rgba(9, 14, 28, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      backdrop-filter: blur(16px);
+      margin-bottom: 44px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(16, 185, 129, 0.2));
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(34, 211, 238, 0.16);
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.08rem;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-ver {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      padding: 6px 11px;
+      border-radius: 999px;
+    }
+
+    .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      animation: ping 2.2s infinite;
+    }
+
+    @keyframes ping {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: var(--border);
+    }
+
+    /* Centered Editorial Hero */
+    .hero {
+      text-align: center;
+      max-width: 820px;
+      margin: 0 auto 32px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 4.4vw, 3.15rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.08;
+      background: linear-gradient(135deg, #ffffff 25%, #a5f3fc 65%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      margin: 0 auto;
+      max-width: 650px;
+      color: var(--muted-light);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    /* Spotlight Command Bar */
+    .command-card {
+      max-width: 920px;
+      margin: 0 auto 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .input-shell {
+      flex: 1;
+      min-width: 260px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-ico {
+      position: absolute;
+      left: 16px;
+      color: var(--cyan);
+      display: flex;
+      pointer-events: none;
+    }
+
+    input#q {
+      width: 100%;
+      padding: 15px 18px 15px 46px;
+      border-radius: 13px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(3, 7, 18, 0.85);
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input#q:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+    }
+
+    button.scout-cta {
+      padding: 15px 26px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #22d3ee, #10b981);
+      color: #03151d;
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 8px 25px rgba(16, 185, 129, 0.25);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    button.scout-cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
+    button.scout-cta:disabled { opacity: 0.65; cursor: wait; transform: none; }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .presets-tag {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .preset-chip {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.79rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--cyan);
+      color: #fff;
+      background: rgba(34, 211, 238, 0.1);
+    }
+
+    /* Platform Coverage Strip */
+    .coverage-strip {
+      max-width: 920px;
+      margin: 0 auto 28px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cov-badge {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted-light);
+      background: rgba(10, 16, 31, 0.65);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .cov-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .cov-badge.hit {
+      color: #a7f3d0;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.1);
+    }
+    .cov-badge.hit .cov-dot { background: var(--emerald); }
+
+    /* Idle Onboarding Features (Shown before first query) */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(14px);
+    }
+
+    .feat-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .feat-card h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 700; }
+    .feat-card p { margin: 0; font-size: 0.86rem; color: var(--muted-light); line-height: 1.5; }
+
+    /* Scanning Progress */
+    .scan-panel {
+      background: var(--surface);
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      border-radius: 18px;
+      padding: 36px 24px;
+      text-align: center;
+      backdrop-filter: blur(16px);
+    }
+
+    .spinner {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3px solid rgba(34, 211, 238, 0.18);
+      border-top-color: var(--cyan);
+      margin: 0 auto 14px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .scan-stage { font-weight: 600; font-size: 1rem; color: #fff; }
+    .scan-sub { font-size: 0.84rem; color: var(--muted-light); margin-top: 6px; }
+
+    /* Results Workspace */
+    .workspace {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi {
+      background: rgba(3, 7, 18, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 16px;
+    }
+
+    .kpi-label { font-size: 0.72rem; color: var(--muted-light); text-transform: uppercase; letter-spacing: 0.06em; }
+    .kpi-value { font-size: 1.4rem; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: rgba(3, 7, 18, 0.7);
+      color: var(--muted-light);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+
+    .filter-pill:hover { color: #fff; border-color: rgba(148, 163, 184, 0.4); }
+    .filter-pill.active { background: rgba(34, 211, 238, 0.14); border-color: var(--cyan); color: var(--cyan); }
+
+    .view-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(3, 7, 18, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted-light);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .seg-btn.active { background: rgba(34, 211, 238, 0.18); color: var(--cyan); }
+
+    .action-btn {
+      border: 1px solid var(--border);
+      background: rgba(3, 7, 18, 0.75);
+      color: var(--text-secondary);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .action-btn:hover { border-color: var(--border-glow); color: #fff; }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
+
+    .p-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .p-card:hover { border-color: var(--border-glow); transform: translateY(-2px); }
+
+    .p-head { display: flex; align-items: center; gap: 12px; }
+
+    .avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #22d3ee, #10b981);
+      color: #03151d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.92rem;
+      flex-shrink: 0;
+    }
+
+    .p-meta { min-width: 0; flex: 1; }
+    .p-name { font-weight: 700; font-size: 0.98rem; line-height: 1.25; overflow-wrap: anywhere; }
+    .p-loc { font-size: 0.79rem; color: var(--muted-light); margin-top: 3px; }
+
+    .p-count {
+      font-size: 0.71rem;
+      font-weight: 600;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .pills-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+
+    .s-pill {
+      text-decoration: none;
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(3, 7, 18, 0.85);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      transition: transform 0.1s, border-color 0.15s;
+    }
+
+    .s-pill:hover { transform: translateY(-1px); border-color: var(--cyan); }
+    .plat-LinkedIn { border-color: rgba(59, 130, 246, 0.45); color: #93c5fd; }
+    .plat-X { border-color: rgba(148, 163, 184, 0.45); color: #e2e8f0; }
+    .plat-YouTube { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .plat-Instagram { border-color: rgba(236, 72, 153, 0.45); color: #f9a8d4; }
+    .plat-Facebook { border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
+    .plat-Threads { border-color: rgba(167, 139, 250, 0.45); color: #c4b5fd; }
+    .plat-WhatsApp { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+    .plat-Email { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .plat-Phone { border-color: rgba(20, 184, 166, 0.45); color: #5eead4; }
+    .plat-Google { border-color: rgba(99, 102, 241, 0.45); color: #a5b4fc; }
+
+    /* Enterprise Table View */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: left; }
+    th {
+      background: rgba(3, 7, 18, 0.9);
+      color: var(--muted-light);
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    pre.code-block {
+      background: #020617;
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      padding: 18px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.81rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="ambient-vignette"></div>
+
+  <div class="app-shell">
+    <header class="navbar">
+      <a class="brand" href="/">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9" opacity="0.4"></circle>
+            <circle cx="12" cy="12" r="5" opacity="0.75"></circle>
+            <circle cx="12" cy="12" r="2" fill="#10b981" stroke="none"></circle>
+            <path d="M12 12 L18.5 5.5"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">SignalScout <span class="brand-ver">API v1.0</span></div>
+        </div>
+      </a>
+
+      <nav class="nav-right">
+        <span id="health-pill" class="status-pill"><span class="pulse"></span> Connecting...</span>
+        <a class="nav-link" href="/docs">API Docs</a>
+        <a class="nav-link" href="/health">Health</a>
+        <a class="nav-link" href="https://github.com/yashsudheerdixit/ai-prospect-discovery" target="_blank" rel="noreferrer">GitHub ↗</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">AI-Powered Multi-Platform Prospect Discovery</div>
+      <h1>Turn natural language into verified prospect intelligence.</h1>
+      <p>
+        Describe any audience and geography. SignalScout parses intent with Gemini, searches 9 public networks concurrently, resolves cross-platform identities, and validates public contact details.
+      </p>
+    </section>
+
+    <section class="command-card">
+      <div class="search-row">
+        <div class="input-shell">
+          <span class="search-ico">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+            </svg>
+          </span>
+          <input id="q" type="text" value="Football lovers in Washington DC in USA" placeholder="e.g. Digital marketing agency owners in New York USA" onkeydown="if(event.key==='Enter') runQuery()" />
+        </div>
+        <button id="btn" class="scout-cta" onclick="runQuery()">Scout Prospects</button>
+      </div>
+
+      <div class="presets">
+        <span class="presets-tag">Try:</span>
+        <button class="preset-chip" onclick="setQuery('Football lovers in Washington DC in USA')">Football · Washington DC</button>
+        <button class="preset-chip" onclick="setQuery('Digital marketing agency owners in New York USA')">Marketing Agencies · New York</button>
+        <button class="preset-chip" onclick="setQuery('Startup founders in London UK')">Startup Founders · London</button>
+        <button class="preset-chip" onclick="setQuery('Cricket lovers in Ahmedabad India')">Cricket · Ahmedabad</button>
+        <button class="preset-chip" onclick="setQuery('Restaurant owners in Dubai UAE')">Restaurants · Dubai</button>
+      </div>
+    </section>
+
+    <div id="coverage-strip" class="coverage-strip">
+      <span class="cov-badge" data-plat="Google"><span class="cov-dot"></span>Google</span>
+      <span class="cov-badge" data-plat="LinkedIn"><span class="cov-dot"></span>LinkedIn</span>
+      <span class="cov-badge" data-plat="X"><span class="cov-dot"></span>X</span>
+      <span class="cov-badge" data-plat="YouTube"><span class="cov-dot"></span>YouTube</span>
+      <span class="cov-badge" data-plat="Instagram"><span class="cov-dot"></span>Instagram</span>
+      <span class="cov-badge" data-plat="Facebook"><span class="cov-dot"></span>Facebook</span>
+      <span class="cov-badge" data-plat="Threads"><span class="cov-dot"></span>Threads</span>
+      <span class="cov-badge" data-plat="WhatsApp"><span class="cov-dot"></span>WhatsApp</span>
+      <span class="cov-badge" data-plat="Email"><span class="cov-dot"></span>Email</span>
+    </div>
+
+    <!-- Idle State -->
+    <section id="idle-state" class="features-grid">
+      <div class="feat-card">
+        <div class="feat-num">01 / INTENT ENGINE</div>
+        <h3>Dynamic Query Parsing</h3>
+        <p>Extracts audience, industry, city, state, country, and platform-tailored search terms using Gemini Flash-Lite with TTL caching.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-num">02 / ENTITY RESOLUTION</div>
+        <h3>Cross-Platform Consolidation</h3>
+        <p>Matches profiles belonging to the same person or business via shared handles, emails, phones, and URLs without merging namesakes.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-num">03 / CONTACT VALIDATION</div>
+        <h3>Verified Public Signals</h3>
+        <p>Validates emails, E.164 phone numbers, and country-matched WhatsApp links while filtering out rosters, spam, and generic listicles.</p>
+      </div>
+    </section>
+
+    <!-- Scanning State -->
+    <section id="scan-state" class="scan-panel hidden">
+      <div class="spinner"></div>
+      <div id="scan-stage" class="scan-stage">Extracting search intent &amp; dispatching 9-platform queries...</div>
+      <div class="scan-sub">Consolidating identities, validating public contacts, and ranking city relevance.</div>
+    </section>
+
+    <!-- Results Workspace -->
+    <section id="workspace" class="workspace hidden">
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">Verified Prospects</div><div id="m-total" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Public Links &amp; Contacts</div><div id="m-links" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Platforms Matched</div><div id="m-plats" class="kpi-value">0</div></div>
+        <div class="kpi"><div class="kpi-label">Response Time</div><div id="m-time" class="kpi-value">0s</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div id="filter-bar" class="filter-bar"></div>
+        <div class="view-controls">
+          <button class="action-btn" onclick="copyJson()">Copy JSON</button>
+          <button class="action-btn" onclick="downloadCsv()">Export CSV</button>
+          <div class="segmented">
+            <button id="v-cards" class="seg-btn active" onclick="switchView('cards')">Cards</button>
+            <button id="v-table" class="seg-btn" onclick="switchView('table')">Table</button>
+            <button id="v-json" class="seg-btn" onclick="switchView('json')">JSON</button>
+            <button id="v-curl" class="seg-btn" onclick="switchView('curl')">API / cURL</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-cards" class="cards-grid"></div>
+      <div id="view-table" class="table-wrap hidden"></div>
+      <pre id="view-json" class="code-block hidden">{}</pre>
+      <div id="view-curl" class="hidden">
+        <pre id="curl-code" class="code-block"></pre>
+      </div>
+    </section>
+  </div>
+
+  <!-- Three.js 3D Interactive Signal Constellation -->
+  <script type="module">
+    try {
+      const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+      const canvas = document.getElementById("bg-canvas");
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.4, 15);
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      // Subtle wireframe signal globe
+      const globeGeo = new THREE.IcosahedronGeometry(4.4, 2);
+      const wireGeo = new THREE.WireframeGeometry(globeGeo);
+      const wireMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.11 });
+      const globe = new THREE.LineSegments(wireGeo, wireMat);
+      group.add(globe);
+
+      // Orbiting network nodes
+      const nodeCount = 90;
+      const positions = new Float32Array(nodeCount * 3);
+      const colors = new Float32Array(nodeCount * 3);
+      const c1 = new THREE.Color(0x22d3ee);
+      const c2 = new THREE.Color(0x10b981);
+
+      for (let i = 0; i < nodeCount; i++) {
+        const phi = Math.acos(1 - 2 * (i + 0.5) / nodeCount);
+        const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+        const r = 4.6 + (i % 5) * 0.45;
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi);
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+        const col = i % 2 === 0 ? c1 : c2;
+        colors[i * 3] = col.r;
+        colors[i * 3 + 1] = col.g;
+        colors[i * 3 + 2] = col.b;
+      }
+
+      const ptsGeo = new THREE.BufferGeometry();
+      ptsGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      ptsGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      const ptsMat = new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.72 });
+      const points = new THREE.Points(ptsGeo, ptsMat);
+      group.add(points);
+
+      // Orbital ring
+      const ringGeo = new THREE.RingGeometry(5.8, 5.83, 96);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.16 });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = Math.PI / 2.6;
+      ring.rotation.y = 0.25;
+      group.add(ring);
+
+      group.position.set(0, 0.3, -1);
+
+      let targetX = 0, targetY = 0;
+      window.addEventListener("pointermove", (e) => {
+        targetX = ((e.clientX / window.innerWidth) - 0.5) * 0.35;
+        targetY = ((e.clientY / window.innerHeight) - 0.5) * 0.25;
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      function animate() {
+        requestAnimationFrame(animate);
+        group.rotation.y += 0.0014;
+        group.rotation.x += (targetY - group.rotation.x) * 0.03;
+        group.rotation.z += (-targetX * 0.5 - group.rotation.z) * 0.03;
+        renderer.render(scene, camera);
+      }
+      animate();
+    } catch (_) {
+      // Graceful fallback when offline or WebGL disabled
+    }
+  </script>
+
+  <script>
+    let lastPayload = null;
+    let activePlatform = "All";
+    let activeView = "cards";
+
+    async function loadHealth() {
+      const pill = document.getElementById("health-pill");
+      try {
+        const res = await fetch("/health");
+        const h = await res.json();
+        const backends = (h.search_backends_configured || []).length;
+        pill.innerHTML = `<span class="pulse"></span> ${h.llm_configured ? "LLM + " + backends + " Search APIs Online" : "Online (Heuristic Mode)"}`;
+      } catch {
+        pill.textContent = "API Ready";
+      }
+    }
+
+    function setQuery(text) {
+      document.getElementById("q").value = text;
+      runQuery();
+    }
+
+    function switchView(view) {
+      activeView = view;
+      for (const name of ["cards", "table", "json", "curl"]) {
+        document.getElementById("v-" + name).classList.toggle("active", name === view);
+        document.getElementById("view-" + name).classList.toggle("hidden", name !== view);
+      }
+    }
+
+    function initials(name) {
+      return (name || "?").split(/\s+/).slice(0, 2).map(p => p[0] || "").join("").toUpperCase() || "?";
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function updateCoverage(prospects) {
+      const hitSet = new Set(prospects.flatMap(p => (p.social_link || []).map(s => s.platform)));
+      document.querySelectorAll("#coverage-strip .cov-badge").forEach(el => {
+        el.classList.toggle("hit", hitSet.has(el.dataset.plat));
+      });
+    }
+
+    function renderFilterBar(prospects) {
+      const counts = { All: prospects.length };
+      for (const p of prospects) {
+        const seen = new Set();
+        for (const s of (p.social_link || [])) {
+          if (!seen.has(s.platform)) {
+            seen.add(s.platform);
+            counts[s.platform] = (counts[s.platform] || 0) + 1;
+          }
+        }
+      }
+      document.getElementById("filter-bar").innerHTML = Object.entries(counts).map(([plat, count]) =>
+        `<button class="filter-pill ${activePlatform === plat ? "active" : ""}" onclick="setFilter('${escapeHtml(plat)}')">${escapeHtml(plat)} (${count})</button>`
+      ).join("");
+    }
+
+    function setFilter(plat) {
+      activePlatform = plat;
+      if (!lastPayload) return;
+      const list = lastPayload.prospects || [];
+      renderFilterBar(list);
+      renderDataViews(list);
+    }
+
+    function renderDataViews(prospects) {
+      const filtered = activePlatform === "All"
+        ? prospects
+        : prospects.filter(p => (p.social_link || []).some(s => s.platform === activePlatform));
+
+      const cardsEl = document.getElementById("view-cards");
+      const tableEl = document.getElementById("view-table");
+
+      if (!filtered.length) {
+        cardsEl.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:#94a3b8;padding:28px;">No matching verified prospects found for this query/filter.</div>`;
+        tableEl.innerHTML = "";
+        return;
+      }
+
+      cardsEl.innerHTML = filtered.map(p => {
+        const links = p.social_link || [];
+        const pills = links.map(s =>
+          `<a class="s-pill plat-${escapeHtml(s.platform)}" href="${escapeHtml(s.link)}" target="_blank" rel="noreferrer">${escapeHtml(s.platform)} ↗</a>`
+        ).join("");
+        return `
+          <article class="p-card">
+            <div class="p-head">
+              <div class="avatar">${escapeHtml(initials(p.name))}</div>
+              <div class="p-meta">
+                <div class="p-name">${escapeHtml(p.name)}</div>
+                <div class="p-loc">${escapeHtml(p.location || "Location not specified")}</div>
+              </div>
+              <span class="p-count">${links.length} ${links.length === 1 ? "signal" : "signals"}</span>
+            </div>
+            <div class="pills-wrap">${pills}</div>
+          </article>
+        `;
+      }).join("");
+
+      tableEl.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Prospect</th>
+              <th>Location</th>
+              <th>Verified Profiles &amp; Contact Channels</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(p => `
+              <tr>
+                <td><strong>${escapeHtml(p.name)}</strong></td>
+                <td style="color:#94a3b8">${escapeHtml(p.location || "—")}</td>
+                <td><div class="pills-wrap">${(p.social_link || []).map(s => `<a class="s-pill plat-${escapeHtml(s.platform)}" href="${escapeHtml(s.link)}" target="_blank" rel="noreferrer">${escapeHtml(s.platform)} ↗</a>`).join("")}</div></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    async function runQuery() {
+      const btn = document.getElementById("btn");
+      const query = document.getElementById("q").value.trim();
+      if (!query) return;
+
+      document.getElementById("idle-state").classList.add("hidden");
+      document.getElementById("workspace").classList.add("hidden");
+      document.getElementById("scan-state").classList.remove("hidden");
+
+      btn.disabled = true;
+      btn.textContent = "Scouting...";
+      const started = performance.now();
+
+      try {
+        const res = await fetch("/prospect-discovery", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        const elapsed = ((performance.now() - started) / 1000).toFixed(2);
+        lastPayload = data;
+        activePlatform = "All";
+
+        document.getElementById("scan-state").classList.add("hidden");
+        document.getElementById("workspace").classList.remove("hidden");
+        document.getElementById("view-json").textContent = JSON.stringify(data, null, 2);
+        document.getElementById("curl-code").textContent =
+          `curl -X POST "${window.location.origin}/prospect-discovery" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify({ query })}'`;
+
+        if (!res.ok || !data.success) {
+          switchView("json");
+          return;
+        }
+
+        const list = data.prospects || [];
+        const allLinks = list.reduce((sum, p) => sum + (p.social_link || []).length, 0);
+        const uniquePlats = new Set(list.flatMap(p => (p.social_link || []).map(s => s.platform))).size;
+
+        document.getElementById("m-total").textContent = String(data.total_prospects || 0);
+        document.getElementById("m-links").textContent = String(allLinks);
+        document.getElementById("m-plats").textContent = String(uniquePlats);
+        document.getElementById("m-time").textContent = elapsed + "s";
+
+        updateCoverage(list);
+        renderFilterBar(list);
+        renderDataViews(list);
+        switchView(activeView);
+      } catch (err) {
+        document.getElementById("scan-state").classList.add("hidden");
+        document.getElementById("workspace").classList.remove("hidden");
+        document.getElementById("view-json").textContent = JSON.stringify({ success: false, error: String(err) }, null, 2);
+        switchView("json");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Scout Prospects";
+      }
+    }
+
+    async function copyJson() {
+      if (!lastPayload) return;
+      await navigator.clipboard.writeText(JSON.stringify(lastPayload, null, 2));
+    }
+
+    function downloadCsv() {
+      if (!lastPayload || !lastPayload.prospects) return;
+      const rows = [["Name", "Location", "Platform", "Link"]];
+      for (const p of lastPayload.prospects) {
+        for (const s of (p.social_link || [])) {
+          rows.push([p.name || "", p.location || "", s.platform || "", s.link || ""]);
+        }
+      }
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "signalscout-prospects.csv";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    loadHealth();
+  </script>
+</body>
+</html>
