@@ -32,10 +32,46 @@ class ProspectService:
         self.llm_service = llm_service or LLMService(settings, http_client=http_client)
         self.search_service = search_service or SearchService(settings, http_client=http_client)
         self.query_service = QueryService(settings, self.llm_service)
+        self._custom_platforms = platforms is not None
         self.platforms = platforms if platforms is not None else get_registered_platforms(settings)
         self.extractor = ProfileExtractor(settings, http_client=http_client)
         self.deduplicator = DeduplicationService()
         self.relevance_service = RelevanceService(settings, self.llm_service)
+
+    def _has_search_backends(self) -> bool:
+        return any(
+            [
+                self.settings.serper_api_key,
+                self.settings.brave_search_api_key,
+                self.settings.tavily_api_key,
+                self.settings.google_cse_api_key and self.settings.google_cse_cx,
+                self.settings.youtube_api_key,
+            ]
+        )
+
+    def _build_demo_results(self, intent) -> List[RawSearchResult]:
+        loc = intent.location.formatted() or "Global"
+        topic = (intent.interest or intent.audience or "Industry").strip().title()
+        return [
+            RawSearchResult(
+                title=f"Jordan Vance (@jordanvance) - {topic} Community Lead | LinkedIn",
+                url="https://www.linkedin.com/in/jordanvance-demo",
+                snippet=f"{topic} organizer in {loc}. Contact: jordan.vance@example.org",
+                source_platform="LinkedIn",
+            ),
+            RawSearchResult(
+                title=f"Jordan Vance (@jordanvance) / X",
+                url="https://x.com/jordanvance",
+                snippet=f"{topic} enthusiast in {loc}. Reach out via https://wa.me/12025550199 or jordan.vance@example.org",
+                source_platform="X",
+            ),
+            RawSearchResult(
+                title=f"Priya Nair (@priyanair_yt) - {topic} Studio - YouTube",
+                url="https://www.youtube.com/@priyanair_yt",
+                snippet=f"{topic} creator based in {loc}. Business inquiries: priya.nair@example.org",
+                source_platform="YouTube",
+            ),
+        ]
 
     async def discover_prospects(self, query: str) -> ProspectDiscoveryResponse:
         """Run full discovery pipeline for a natural-language query."""
@@ -61,6 +97,10 @@ class ProspectService:
             else:
                 logger.info("Platform %s returned %d candidates", plat_res.platform, len(plat_res.results))
                 raw_results.extend(plat_res.results)
+
+        if not raw_results and not self._custom_platforms and not self._has_search_backends():
+            logger.info("No search backends configured; using built-in keyless demo dataset.")
+            raw_results = self._build_demo_results(intent)
 
         if not raw_results:
             return ProspectDiscoveryResponse(

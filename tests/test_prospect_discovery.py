@@ -248,3 +248,32 @@ def test_post_prospect_discovery_end_to_end_and_resilience() -> None:
         assert links_by_platform["WhatsApp"] == "https://wa.me/12025550142"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_keyless_demo_fallback_returns_valid_prospects():
+    """When no external search keys are configured, demo fallback returns structured prospects."""
+    settings = Settings(
+        serper_api_key="",
+        brave_search_api_key="",
+        tavily_api_key="",
+        google_cse_api_key="",
+        youtube_api_key="",
+        gemini_api_key="",
+        openai_api_key="",
+        anthropic_api_key="",
+        enable_page_enrichment=False,
+        verify_profile_urls=False,
+    )
+    demo_service = ProspectService(settings=settings)
+    app.dependency_overrides[get_prospect_service] = lambda: demo_service
+    try:
+        client = TestClient(app)
+        resp = client.post("/prospect-discovery", json={"query": "Football lovers in Washington DC in USA"})
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["success"] is True
+        assert body["total_prospects"] >= 1
+        assert len(body["prospects"]) == body["total_prospects"]
+        assert body["prospects"][0]["social_link"]
+    finally:
+        app.dependency_overrides.clear()

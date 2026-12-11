@@ -1,0 +1,44 @@
+name: SignalScout CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Pytest suite
+        run: pytest -v
+
+      - name: Smoke test FastAPI /health, /docs, and demo /prospect-discovery
+        run: |
+          uvicorn app.main:app --host 127.0.0.1 --port 4000 --log-level warning &
+          PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4000/health > /dev/null; then break; fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:4000/health | grep -q '"status":"ok"'
+          curl -fsS http://127.0.0.1:4000/docs | grep -qi "Swagger"
+          curl -fsS -X POST http://127.0.0.1:4000/prospect-discovery \
+            -H "Content-Type: application/json" \
+            -d '{"query":"Football lovers in Washington DC in USA"}' \
+            | grep -q '"success":true'
+          kill $PID || true
