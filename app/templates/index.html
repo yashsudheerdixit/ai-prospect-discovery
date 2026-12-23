@@ -6,7 +6,7 @@
   <title>SignalScout — AI-Powered Multi-Platform Prospect Discovery</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #030712;
@@ -633,6 +633,213 @@
       box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45), 0 6px 20px -8px rgba(34, 211, 238, 0.45);
     }
     button:active:not(:disabled) { transform: scale(0.96); }
+    /* === Editorial Intelligence Terminal Redesign === */
+    :root {
+      --bg: #0a0b0d !important;
+      --surface: #111317 !important;
+      --surface-solid: #111317 !important;
+      --card: #111317 !important;
+      --border: #22262d !important;
+      --border-glow: rgba(16, 185, 129, 0.5) !important;
+      --text: #f5f5f4 !important;
+      --text-secondary: #d4d4d8 !important;
+      --muted: #71717a !important;
+      --muted-light: #a1a1aa !important;
+      --cyan: #10b981 !important;
+      --emerald: #10b981 !important;
+      --indigo: #10b981 !important;
+    }
+    #bg-canvas { opacity: 0.2 !important; }
+    .ambient-vignette {
+      background:
+        radial-gradient(ellipse 80% 35% at 50% 0%, rgba(16, 185, 129, 0.06), transparent 65%),
+        linear-gradient(180deg, #0a0b0d 0%, #090a0c 100%) !important;
+    }
+    .app-shell {
+      max-width: 1120px !important;
+      padding: 0 24px 80px !important;
+    }
+    .navbar {
+      border-radius: 0 !important;
+      border: none !important;
+      border-bottom: 1px solid #1e2228 !important;
+      background: rgba(10, 11, 13, 0.92) !important;
+      padding: 18px 0 !important;
+      margin-bottom: 52px !important;
+    }
+    .brand-mark {
+      border-radius: 8px !important;
+      background: #14171c !important;
+      border-color: #272b33 !important;
+      box-shadow: none !important;
+    }
+    .hero {
+      text-align: left !important;
+      max-width: 780px !important;
+      margin: 0 0 32px 0 !important;
+      padding: 0 !important;
+    }
+    .hero .eyebrow {
+      font-family: "JetBrains Mono", monospace !important;
+      font-size: 0.72rem !important;
+      letter-spacing: 0.14em !important;
+      text-transform: uppercase !important;
+      color: #a1a1aa !important;
+      background: none !important;
+      border: none !important;
+      padding: 0 !important;
+      margin-bottom: 14px !important;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 4.2vw, 3.35rem) !important;
+      line-height: 1.04 !important;
+      letter-spacing: -0.04em !important;
+      font-weight: 600 !important;
+      color: #f5f5f4 !important;
+      background: none !important;
+      -webkit-text-fill-color: #f5f5f4 !important;
+      margin: 0 0 14px 0 !important;
+    }
+    .hero p {
+      text-align: left !important;
+      max-width: 600px !important;
+      font-size: 0.98rem !important;
+      color: #9ca3af !important;
+      margin: 0 !important;
+    }
+    .command-card {
+      border-radius: 12px !important;
+      background: #111317 !important;
+      border: 1px solid #262a33 !important;
+      box-shadow: 0 20px 50px -28px rgba(0, 0, 0, 0.85) !important;
+      padding: 18px !important;
+    }
+    .input-shell {
+      border-radius: 8px !important;
+      background: #0b0c0f !important;
+      border: 1px solid #262a33 !important;
+    }
+    .scout-cta {
+      border-radius: 8px !important;
+      background: #f5f5f4 !important;
+      color: #0a0b0d !important;
+      font-weight: 600 !important;
+      box-shadow: none !important;
+      transition: background-color 160ms ease, transform 160ms ease !important;
+    }
+    .scout-cta:hover {
+      background: #6ee7b7 !important;
+      transform: translateY(-1px) !important;
+    }
+    .preset-chip {
+      border-radius: 6px !important;
+      background: #16191f !important;
+      border: 1px solid #262a33 !important;
+      color: #d4d4d8 !important;
+    }
+    .preset-chip:hover {
+      border-color: #10b981 !important;
+      color: #f5f5f4 !important;
+    }
+    .coverage-strip {
+      justify-content: flex-start !important;
+      gap: 8px !important;
+      margin-top: 18px !important;
+    }
+    .cov-badge {
+      border-radius: 6px !important;
+      background: #111317 !important;
+      border: 1px solid #22262d !important;
+      font-family: "JetBrains Mono", monospace !important;
+      font-size: 0.72rem !important;
+    }
+    .arch-card, .prospect-card, .result-card, .stat-card {
+      border-radius: 10px !important;
+      background: #111317 !important;
+      border-color: #22262d !important;
+    }
+    /* === Anti-AI Restraint Pass (matte flat surfaces, solid ink, zero glow) === */
+    html, body {
+      background: #0c0d0f !important;
+      color: #f4f3ef !important;
+    }
+    #bg-canvas { display: none !important; }
+    .ambient-vignette { display: none !important; }
+    .navbar {
+      background: #0c0d0f !important;
+      border-bottom: 1px solid #202227 !important;
+      backdrop-filter: none !important;
+    }
+    .hero h1 {
+      font-family: "Instrument Serif", Georgia, serif !important;
+      font-size: clamp(2.85rem, 6vw, 4.6rem) !important;
+      font-weight: 400 !important;
+      line-height: 0.96 !important;
+      letter-spacing: -0.025em !important;
+      color: #f4f3ef !important;
+      background: none !important;
+      -webkit-text-fill-color: #f4f3ef !important;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: #f4f3ef !important;
+      background: none !important;
+      -webkit-background-clip: unset !important;
+      -webkit-text-fill-color: #f4f3ef !important;
+    }
+    .command-card {
+      background: #121316 !important;
+      border: 1px solid #262930 !important;
+      border-radius: 10px !important;
+      padding: 18px !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+    }
+    .input-shell {
+      border-radius: 6px !important;
+      border: 1px solid #2b2e36 !important;
+      background: #0c0d0f !important;
+      transition: border-color 150ms ease !important;
+    }
+    .input-shell:focus-within {
+      border-color: #f4f3ef !important;
+      box-shadow: none !important;
+    }
+    .scout-cta {
+      border-radius: 6px !important;
+      background: #f4f3ef !important;
+      color: #0c0d0f !important;
+      font-family: "Inter", sans-serif !important;
+      font-size: 0.85rem !important;
+      font-weight: 600 !important;
+      letter-spacing: -0.01em !important;
+      text-transform: none !important;
+      padding: 0 22px !important;
+      box-shadow: none !important;
+    }
+    .scout-cta:hover {
+      background: #ffffff !important;
+      transform: none !important;
+    }
+    .preset-chip {
+      border-radius: 5px !important;
+      background: transparent !important;
+      border: 1px solid #262930 !important;
+      color: #a1a1aa !important;
+    }
+    .preset-chip:hover {
+      border-color: #52525b !important;
+      color: #f4f3ef !important;
+    }
+    .arch-card, .prospect-card, .result-card, .stat-card {
+      background: #121316 !important;
+      border: 1px solid #22252b !important;
+      border-radius: 8px !important;
+      box-shadow: none !important;
+    }
+    .arch-card::before, .prospect-card::before {
+      display: none !important;
+    }
     @media (prefers-reduced-motion: reduce) {
       .arch-card, .prospect-card, .result-card, .stat-card, button { transition: none !important; transform: none !important; }
     }
@@ -667,10 +874,10 @@
     </header>
 
     <section class="hero">
-      <div class="eyebrow">AI-Powered Multi-Platform Prospect Discovery</div>
-      <h1>Turn natural language into verified prospect intelligence.</h1>
+      <div class="eyebrow">Public Contact Research</div>
+      <h1>Find real people across <em>nine</em> networks.</h1>
       <p>
-        Describe any audience and geography. SignalScout parses intent with Gemini, searches 9 public networks concurrently, resolves cross-platform identities, and validates public contact details.
+        Describe an audience and a city. SignalScout searches public profiles concurrently, merges duplicates, and checks contact details.
       </p>
     </section>
 
@@ -684,7 +891,7 @@
           </span>
           <input id="q" type="text" value="Football lovers in Washington DC in USA" placeholder="e.g. Digital marketing agency owners in New York USA" onkeydown="if(event.key==='Enter') runQuery()" />
         </div>
-        <button id="btn" class="scout-cta" onclick="runQuery()">Scout Prospects</button>
+        <button id="btn" class="scout-cta" onclick="runQuery()">Search</button>
       </div>
 
       <div class="presets">

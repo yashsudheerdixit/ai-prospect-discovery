@@ -74,3 +74,7 @@ Measured locally via `pytest -v` and verified in CI:
    uvicorn app.main:app --reload --port 4000
    ```
    Open http://127.0.0.1:4000 (Web UI) or http://127.0.0.1:4000/docs (Swagger UI).
+
+## Recent UI & Security Updates
+- **Editorial Restraint UI:** Matte graphite (`#0c0d0f`) aesthetic, solid bone-white Instrument Serif headline, flat hairline command bar, and concise plain-language copy.
+- **Security Hardening:** Env-configured CORS allowlist (set `CORS_ORIGINS` to a comma-separated list of origins in production; empty = same-origin only), FastAPI security headers middleware, and safe DOM rendering for the health indicator pill.
