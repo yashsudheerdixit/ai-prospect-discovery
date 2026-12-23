@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     host: str = "0.0.0.0"
     port: int = 4000
     log_level: str = "INFO"
+    cors_origins: str = ""
 
     # LLM configuration
     llm_provider: Literal["gemini", "openai", "anthropic", "auto"] = "gemini"
