@@ -616,6 +616,26 @@
     }
 
     .hidden { display: none !important; }
+    /* High-craft visual polish & transitions */
+    .search-shell:focus-within, .query-bar:focus-within, .input-wrap:focus-within {
+      border-color: rgba(34, 211, 238, 0.65) !important;
+      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.14), 0 18px 48px -18px rgba(34, 211, 238, 0.35) !important;
+      transform: translateY(-1px);
+    }
+    .arch-card, .prospect-card, .result-card, .stat-card {
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, box-shadow 220ms ease;
+    }
+    .arch-card:hover, .prospect-card:hover, .result-card:hover, .stat-card:hover {
+      border-color: rgba(34, 211, 238, 0.45);
+      box-shadow: 0 14px 36px -14px rgba(34, 211, 238, 0.28);
+    }
+    .view-btn.active, .tab-btn.active {
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.45), 0 6px 20px -8px rgba(34, 211, 238, 0.45);
+    }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    @media (prefers-reduced-motion: reduce) {
+      .arch-card, .prospect-card, .result-card, .stat-card, button { transition: none !important; transform: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -844,7 +864,15 @@
         const res = await fetch("/health");
         const h = await res.json();
         const backends = (h.search_backends_configured || []).length;
-        pill.innerHTML = `<span class="pulse"></span> ${h.llm_configured ? "LLM + " + backends + " Search APIs Online" : "Online (Heuristic Mode)"}`;
+        pill.textContent = "";
+        const dot = document.createElement("span");
+        dot.className = "pulse";
+        pill.appendChild(dot);
+        pill.appendChild(
+          document.createTextNode(
+            " " + (h.llm_configured ? `LLM + ${backends} Search APIs Online` : "Online (Heuristic Mode)")
+          )
+        );
       } catch {
         pill.textContent = "API Ready";
       }
@@ -1040,6 +1068,23 @@
     }
 
     loadHealth();
+  </script>
+  <script>
+    (function () {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      document.addEventListener("pointermove", (e) => {
+        const card = e.target.closest?.(".arch-card, .prospect-card, .result-card, .stat-card");
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        card.style.transform = `perspective(850px) rotateX(${(-py * 4.5).toFixed(2)}deg) rotateY(${(px * 4.5).toFixed(2)}deg) translateY(-2px)`;
+      });
+      document.addEventListener("pointerout", (e) => {
+        const card = e.target.closest?.(".arch-card, .prospect-card, .result-card, .stat-card");
+        if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) card.style.transform = "";
+      });
+    })();
   </script>
 </body>
 </html>
